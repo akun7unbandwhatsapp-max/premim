@@ -14,7 +14,39 @@ nav a{text-align:center;color:var(--n);text-decoration:none;font-size:11px}nav a
 #pop{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:20px;z-index:8}#pop .card{max-width:360px;width:100%;position:relative;max-height:90vh;overflow:auto}
 #pop img{width:100%;border-radius:10px}#qr{display:grid;place-items:center;padding:16px}.bar{height:8px;background:var(--b);border-radius:4px}
 .sk{height:120px;background:#e9edf4;border-radius:14px}
-</style></head><body><div id="toast" role="status"></div><div id="pop"></div><main id="m"></main><nav id="nav"></nav>
+
+/* tema ungu */
+:root{--n:#241447;--b:#7c3aed;--l:#e8defc}
+body{background:radial-gradient(circle at 100% 0,#ede4ff,transparent 45%),#faf8ff}
+h1{letter-spacing:-.5px}
+.card{border-radius:18px;box-shadow:0 6px 20px #6d28d912}
+button{background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 4px 12px #7c3aed33;transition:transform .15s,filter .15s}
+button.s{background:#f1eaff;box-shadow:none}button:active{transform:scale(.97)}button:hover{filter:brightness(1.06)}
+input:focus,select:focus,textarea:focus{outline:2px solid #a78bfa;border-color:transparent}
+.grid .card{transition:transform .25s}.grid .card:hover{transform:translateY(-3px)}
+nav{background:#fffffff0;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px #6d28d91a}
+.sk{background:linear-gradient(90deg,#eee8fb,#faf8ff,#eee8fb);background-size:200%;animation:sh 1.2s linear infinite}
+main>*{animation:up .45s ease both}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}@keyframes sh{to{background-position:-200% 0}}
+/* layar loading */
+#ld{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(circle at 50% 40%,#3b1a78,#12082b 70%);transition:opacity .6s,visibility .6s}
+#ld.off{opacity:0;visibility:hidden}
+.lg{position:relative;width:112px;height:112px;animation:fl 2.4s ease-in-out infinite}
+.lg:before{content:"";position:absolute;inset:-6px;border-radius:32px;background:conic-gradient(#a855f7,#e9d5ff,#6d28d9,#a855f7);filter:blur(18px);animation:gl 1.6s ease-in-out infinite alternate}
+.lg div{position:relative;width:100%;height:100%;border-radius:28px;border:2px solid #c4b5fd;background:#2a1260;display:grid;place-items:center;overflow:hidden;color:#fff;font-size:52px;font-weight:800}
+.lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#ld h2{margin:0;font-size:clamp(22px,7vw,32px);font-weight:800;color:#fff;-webkit-text-stroke:5px #8b5cf6;paint-order:stroke fill;text-shadow:0 0 22px #a855f7;text-align:center}
+.tr{width:min(270px,75vw);height:18px;padding:3px;border-radius:99px;border:1px solid #c4b5fd55;background:repeating-linear-gradient(45deg,#ffffff1f 0 7px,#ffffff08 7px 14px)}
+.tr i{display:block;height:100%;width:0;border-radius:99px;background:repeating-linear-gradient(45deg,#a855f7 0 7px,#7c3aed 7px 14px);box-shadow:0 0 12px #a855f7}
+#pc{color:#e9d5ff;font-weight:600}
+@keyframes fl{50%{transform:translateY(-7px)}}@keyframes gl{from{opacity:.55}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div id="ld"><div class="lg"><div>Y<img src="logo.png" alt="" onerror="this.remove()"></div></div><h2>YEGI APPS STORE</h2><div class="tr"><i id="bar"></i></div><div id="pc">0%</div></div>
+<script>
+(()=>{const t0=performance.now(),run=t=>{const p=Math.max(0,Math.min(1,(t-t0)/2400)),v=Math.round((1-Math.pow(1-p,2))*100);
+document.getElementById('bar').style.width=v+'%';document.getElementById('pc').textContent='Memuat '+v+'%';
+if(p<1)requestAnimationFrame(run);else setTimeout(()=>document.getElementById('ld').classList.add('off'),250)};requestAnimationFrame(run)})();
+</script><div id="toast" role="status"></div><div id="pop"></div><main id="m"></main><nav id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
