@@ -1,0 +1,123 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YEGI APPS STORE</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--n:#12264a;--b:#2559c7;--l:#dfe5ef}*{box-sizing:border-box}body{margin:0;font:14px/1.5 'Plus Jakarta Sans',sans-serif;background:#f6f8fb;color:var(--n)}
+main{max-width:720px;margin:auto;padding:16px 16px 90px}h1{font-size:22px}h2{font-size:16px;margin-top:24px}
+.card{background:#fff;border:1px solid var(--l);border-radius:14px;padding:12px;margin:8px 0;box-shadow:0 1px 3px #12264a0d;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.grid .card{margin:0}
+img.p{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#eef2f8}
+input,select,textarea,button{font:inherit;padding:10px;border:1px solid var(--l);border-radius:10px;width:100%;margin:4px 0;background:#fff;color:var(--n)}
+button{background:var(--b);color:#fff;border:0;font-weight:600;cursor:pointer}button.s{background:#e9eefb;color:var(--b)}button:disabled{opacity:.45}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--l);display:flex;justify-content:space-around;padding:8px}
+nav a{text-align:center;color:var(--n);text-decoration:none;font-size:11px}nav a.on{color:var(--b);font-weight:800}
+.price{font-weight:800}s{opacity:.5;font-weight:400}#toast{position:fixed;top:12px;left:16px;right:16px;background:var(--n);color:#fff;padding:12px;border-radius:10px;display:none;z-index:9}
+#pop{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:20px;z-index:8}#pop .card{max-width:360px;width:100%;position:relative;max-height:90vh;overflow:auto}
+#pop img{width:100%;border-radius:10px}#qr{display:grid;place-items:center;padding:16px}.bar{height:8px;background:var(--b);border-radius:4px}
+.sk{height:120px;background:#e9edf4;border-radius:14px}
+</style></head><body><div id="toast" role="status"></div><div id="pop"></div><main id="m"></main><nav id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>
+// ISI DUA NILAI INI (anon key memang publik; jangan isi service role key)
+const URL_SB='https://abezecgzcxjrbudmrwfg.supabase.co', ANON='sb_publishable_ax52sDtYlDZPafkR8FfS-A_4qgg2NcU';
+const db=supabase.createClient(URL_SB,ANON,{auth:{flowType:'pkce'}});
+let me,cfg={},timer,shown,recovery,turn=0;
+const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID'), tgl=d=>d?new Date(d).toLocaleString('id-ID'):'-';
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3000)};
+const q=async p=>{const{data,error}=await p;if(error){toast(error.message);throw error}return data};
+const set=h=>{$('#m').innerHTML=h;window.lucide&&lucide.createIcons()};
+const on=(s,f,e='onclick')=>document.querySelectorAll(s).forEach(el=>el[e]=async ev=>{ev.preventDefault();el.disabled=true;try{await f(el,ev)}catch(x){toast(x.message)}el.disabled=false});
+const vals=f=>Object.fromEntries(new FormData(f));
+const go=h=>location.hash===h?route():location.hash=h;
+const copy=t=>navigator.clipboard.writeText(t).then(()=>toast('Disalin'));
+const status=o=>o.status==='paid'?'Berhasil':o.status==='cancelled'?'Dibatalkan':o.status==='expired'||new Date(o.expires_at)<new Date()?'Expired':'Pending';
+const price=p=>p.discount_price?`<span class=price>${rp(p.discount_price)}</span> <s>${rp(p.price)}</s>`:`<span class=price>${rp(p.price)}</span>`;
+const card=p=>`<div class=card><img class=p src="${esc(p.image_url)}" alt=""><b>${esc(p.name)}</b><br><small>${esc(p.category)} · ${p.stock?'Tersedia '+p.stock:'Habis'}</small><br>${price(p)}<button class=s onclick="go('#app/${p.id}')">Detail</button><button ${p.stock?'':'disabled'} onclick="go('#beli/${p.id}')">Beli sekarang</button></div>`;
+const grid=a=>a.length?`<div class=grid>${a.map(card).join('')}</div>`:'<div class=card>Belum ada produk.</div>';
+const orders=()=>q(db.from('orders').select('*,order_items(product_id,products(name,image_url))').eq('user_id',me.id).order('created_at',{ascending:false}));
+const name=o=>esc(o.order_items[0]?.products?.name||'Produk');
+
+function auth(mode){$('#nav').innerHTML='';set(`<h1>YEGI APPS STORE</h1><form class=card>${mode==='daftar'?'<input name=name placeholder="Nama" required>':''}<input name=email type=email placeholder=Email required>${mode!=='lupa'?'<input name=password type=password placeholder="Password (min. 8)" minlength=8 required>':''}<button>${{masuk:'Masuk',daftar:'Daftar',lupa:'Kirim link reset'}[mode]}</button></form><button class=s data-m=masuk>Masuk</button><button class=s data-m=daftar>Buat akun</button><button class=s data-m=lupa>Lupa password</button>`);
+ on('[data-m]',b=>auth(b.dataset.m));
+ on('form',async f=>{const v=vals(f);if(mode==='masuk'){await q(db.auth.signInWithPassword(v));await boot()}
+  else if(mode==='daftar'){const d=await q(db.auth.signUp({email:v.email,password:v.password,options:{data:{name:v.name},emailRedirectTo:location.origin}}));d.session?await boot():toast('Cek email untuk konfirmasi')}
+  else{await q(db.auth.resetPasswordForEmail(v.email,{redirectTo:location.origin}));toast('Cek email kamu')}},'onsubmit')}
+
+const pages={
+async home(){const[c,o,n]=await Promise.all([q(db.from('catalog').select()),orders(),q(db.from('news').select().eq('active',true).order('starts_at',{ascending:false}).limit(3))]);
+ set(`<h1>Halo, ${esc(me.name)}</h1>${n[0]?`<div class=card style="background:var(--n);color:#fff"><b>${esc(n[0].title)}</b><br>${esc(n[0].body)}</div>`:''}<div class=grid><div class=card>Total transaksi<h2>${o.length}</h2></div><div class=card>Pembelian<h2>${o.filter(x=>x.status==='paid').length}</h2></div></div><button onclick="go('#apps')">Lihat semua apps</button><button class=s onclick="go('#data-akun')">Data Akun Saya</button><h2>Terbaru</h2>${grid([...c].sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,4))}<h2>Populer</h2>${grid([...c].sort((a,b)=>b.sold-a.sold).slice(0,4))}<h2>Diskon</h2>${grid(c.filter(p=>p.discount_price).slice(0,4))}<h2>Pengumuman</h2>${n.map(x=>`<div class=card><b>${esc(x.title)}</b><br>${esc(x.body)}</div>`).join('')||'<div class=card>Belum ada.</div>'}`)},
+async apps(){const c=await q(db.from('catalog').select());let page=1;
+ set(`<h1>Apps</h1><input id=s placeholder="Cari aplikasi"><select id=k><option value="">Semua kategori</option>${[...new Set(c.map(p=>p.category).filter(Boolean))].map(k=>`<option>${esc(k)}</option>`).join('')}</select><select id=o><option value=new>Terbaru</option><option value=low>Termurah</option><option value=high>Termahal</option></select><select id=a><option value="">Semua stok</option><option value=1>Tersedia saja</option></select><div id=r></div>`);
+ const draw=()=>{const h=p=>p.discount_price||p.price,l=c.filter(p=>p.name.toLowerCase().includes($('#s').value.toLowerCase())&&(!$('#k').value||p.category===$('#k').value)&&(!$('#a').value||p.stock)).sort((a,b)=>$('#o').value==='low'?h(a)-h(b):$('#o').value==='high'?h(b)-h(a):b.created_at.localeCompare(a.created_at));
+  $('#r').innerHTML=grid(l.slice(0,page*8))+(l.length>page*8?'<button class=s id=more>Muat lagi</button>':'');$('#more')&&($('#more').onclick=()=>{page++;draw()})};
+ ['s','k','o','a'].forEach(i=>$('#'+i).oninput=()=>{page=1;draw()});draw()},
+async app(id){const p=await q(db.from('catalog').select().eq('id',id).single());set(card(p)+`<div class=card style="white-space:pre-line">${esc(p.description)}</div>`)},
+async beli(id){const p=await q(db.from('catalog').select().eq('id',id).single());
+ set(`<h1>Checkout</h1><div class=card><b>${esc(p.name)}</b><br>Total ${price(p)}<br>Metode: QRIS</div><button id=pay>Bayar dengan QRIS</button>`);
+ on('#pay',async()=>{const{data,error}=await db.functions.invoke('pay',{body:{product_id:id}});if(error)throw Error((await error.context?.json?.())?.error||error.message);sessionStorage.setItem('pay'+data.order_id,JSON.stringify(data));go('#bayar/'+data.order_id)})},
+async bayar(id){let d=JSON.parse(sessionStorage.getItem('pay'+id)||'null');
+ if(!d){const o=(await orders()).find(x=>x.id===id);if(o?.status!=='pending')return go('#riwayat');return go('#beli/'+o.order_items[0].product_id)}
+ const end=Math.min(new Date(d.expires_at),new Date(d.expired_at));
+ set(`<h1>Scan QRIS</h1><div class=card><div id=qr></div><h2>${rp(d.total_payment)}</h2><p>Sisa waktu <b id=cd></b></p><p>Status diperiksa otomatis.</p></div>`);
+ new QRCode($('#qr'),{text:d.qr_string,width:240,height:240});let n=0,busy;
+ timer=setInterval(async()=>{const s=Math.max(0,Math.floor((end-Date.now())/1000));$('#cd').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  if(!s){clearInterval(timer);$('#qr').textContent='QRIS kedaluwarsa. Jangan dibayar.';return}
+  if(++n%5||busy)return;busy=1;const{data}=await db.functions.invoke('pay',{body:{action:'status',order_id:id}});busy=0;
+  if(data?.status==='paid'&&location.hash==='#bayar/'+id){toast('Pembayaran berhasil');go('#data-akun/'+id)}},1000)},
+async 'data-akun'(id){const all=await q(db.rpc('my_accounts')),a=id?all.filter(x=>x.order_id===id):all;
+ set(`<h1>Data Akun Saya</h1>${a.map((x,i)=>`<div class=card><img src="${esc(x.image_url)}" width=48 alt=""><br><b>${esc(x.product)}</b> · Berhasil<br><small>ID ${x.order_id}<br>${tgl(x.paid_at)}</small><p>Email/username: <b>${esc(x.login)}</b><br>Password: <b>${esc(x.password||'-')}</b><br>${esc(x.note)}</p><p style="white-space:pre-line">${esc(x.instructions)}</p>${['Salin email/username','Salin password','Salin semua data'].map((t,j)=>`<button class=s data-c="${i},${j}">${t}</button>`).join('')}<h2>Butuh Bantuan?</h2><p>Jika terdapat kendala saat login, data akun tidak sesuai, atau mengalami masalah pada aplikasi premium yang dibeli, silakan hubungi Customer Service kami untuk mendapatkan bantuan.</p><button data-w="${i}">Chat Customer Service</button></div>`).join('')||'<div class=card>Belum ada data akun. Jika sudah bayar tapi kosong, hubungi CS.</div>'}<button onclick="go('#home')">Kembali ke Dashboard</button>`);
+ on('[data-c]',b=>{const[i,j]=b.dataset.c.split(','),x=a[i];return copy([x.login,x.password||'',`${x.product}\n${x.login}\n${x.password||''}\n${x.note||''}`][j])});
+ on('[data-w]',b=>{const x=a[b.dataset.w];location.href=`https://wa.me/${(cfg.cs_whatsapp||'').replace(/\D/g,'')}?text=`+encodeURIComponent(`Halo Admin, saya mengalami kendala pada pembelian aplikasi premium.\n\nID Transaksi: ${x.order_id}\nProduk: ${x.product}\n\nMohon bantuannya. Terima kasih.`)})},
+async riwayat(id){const o=await orders();let page=1;const l=id?o.filter(x=>x.id===id):o;
+ const draw=()=>{set(`<h1>Riwayat</h1>${l.slice(0,page*10).map(x=>`<div class=card onclick="go('#riwayat/${x.id}')"><img src="${esc(x.order_items[0]?.products?.image_url)}" width=40 alt=""> <b>${name(x)}</b><br>${rp(x.total)} · QRIS · ${status(x)}<br><small>${tgl(x.created_at)}<br>${x.id}</small></div>`).join('')||'<div class=card>Belum ada transaksi.</div>'}${id&&l[0]?.status==='paid'?`<button onclick="go('#data-akun/${id}')">Lihat data akun</button>`:''}${id&&l[0]&&status(l[0])==='Pending'?`<button onclick="go('#bayar/${id}')">Lanjut bayar</button>`:''}${l.length>page*10?'<button class=s id=more>Muat lagi</button>':''}`);on('#more',()=>{page++;draw()})};draw()},
+async profil(){const o=await orders();set(`<h1>Profil</h1><div class=card>${esc(me.email)}<br>Terdaftar ${tgl(me.created_at)}<br>Total transaksi ${o.length}</div><form id=f1 class=card><input name=name value="${esc(me.name)}" required><button>Simpan nama</button></form><form id=f2 class=card><input name=old type=password placeholder="Password lama" required><input name=pw type=password placeholder="Password baru" minlength=8 required><button>Ganti password</button></form><button class=s id=out>Logout</button>`);
+ on('#f1',async f=>{await q(db.from('profiles').update(vals(f)).eq('id',me.id));me.name=vals(f).name;toast('Nama disimpan')},'onsubmit');
+ on('#f2',async f=>{const v=vals(f);await q(db.auth.signInWithPassword({email:me.email,password:v.old}));await q(db.auth.updateUser({password:v.pw}));f.reset();toast('Password diganti')},'onsubmit');
+ on('#out',async()=>{await db.auth.signOut();sessionStorage.clear();location.hash='';me=null;auth('masuk')})},
+async reset(){set('<h1>Password baru</h1><form><input name=password type=password minlength=8 required><button>Simpan</button></form>');on('form',async f=>{await q(db.auth.updateUser(vals(f)));recovery=0;go('#home')},'onsubmit')},
+
+async admin(){const[o,u,p,s,l]=await Promise.all([q(db.from('orders').select('*').order('created_at',{ascending:false})),q(db.from('profiles').select('id')),q(db.from('products').select('id,name')),q(db.from('product_stock').select('product_id,status')),q(db.from('stock_logs').select().order('id',{ascending:false}).limit(15))]);
+ const paid=o.filter(x=>x.status==='paid'),left=i=>s.filter(x=>x.product_id===i&&x.status==='available').length;
+ set(`<h1>Dashboard Admin</h1><div class=grid>${[['Pendapatan',rp(paid.reduce((a,x)=>a+x.total,0))],['Transaksi',o.length],['User',u.length],['Produk',p.length],['Stok tersedia',s.filter(x=>x.status==='available').length],['Pending',o.filter(x=>status(x)==='Pending').length],['Berhasil',paid.length]].map(([a,b])=>`<div class=card>${a}<h2>${b}</h2></div>`).join('')}</div><h2>Grafik pendapatan</h2><select id=per><option value=d>Harian</option><option value=w>Mingguan</option><option value=m>Bulanan</option></select><div class=card id=ch></div><h2>Stok menipis / habis</h2>${p.filter(x=>left(x.id)<3).map(x=>`<div class=card>${esc(x.name)}: ${left(x.id)}</div>`).join('')}<h2>Aktivitas stok</h2>${l.map(x=>`<div class=card>${x.action} · ${esc(p.find(y=>y.id===x.product_id)?.name)} · ${tgl(x.at)}</div>`).join('')}`);
+ const draw=()=>{const g={};[...paid].reverse().forEach(x=>{const d=new Date(x.paid_at),t=$('#per').value;if(t==='w')d.setDate(d.getDate()-(d.getDay()+6)%7);const k=d.toLocaleDateString('id-ID',t==='m'?{month:'short',year:'numeric'}:{day:'numeric',month:'short'});g[k]=(g[k]||0)+x.total});
+  const e=Object.entries(g).slice(-12),max=Math.max(1,...e.map(x=>x[1]));$('#ch').innerHTML=e.map(([k,v])=>`${k} · ${rp(v)}<div class=bar style="width:${v/max*100}%"></div>`).join('')||'Belum ada pendapatan.'};$('#per').onchange=draw;draw()},
+async produk(){crud('products','Produk',[['name','Nama'],['description','Deskripsi','textarea'],['category','Kategori'],['price','Harga','number'],['discount_price','Harga diskon (opsional)','number'],['instructions','Petunjuk penggunaan','textarea'],['image_url','Logo','file'],['active','Aktif','bool']])},
+async news(){crud('news','News',[['title','Judul'],['body','Deskripsi','textarea'],['image_url','Poster','file'],['cta_label','Teks tombol'],['cta_url','Link tombol (https)'],['frequency','Tampil','sel'],['starts_at','Mulai','datetime-local'],['ends_at','Berakhir','datetime-local'],['active','Aktif','bool']])},
+async stok(){const[p,s]=await Promise.all([q(db.from('products').select('id,name')),q(db.from('product_stock').select().order('created_at',{ascending:false}))]);const nm=i=>esc(p.find(x=>x.id===i)?.name);
+ set(`<h1>Stok akun</h1><form class=card><select name=product_id>${p.map(x=>`<option value=${x.id}>${esc(x.name)}</option>`)}</select><input name=login placeholder="Email / username" required><input name=password placeholder=Password><textarea name=note placeholder="Info tambahan"></textarea><button>Tambah stok</button></form>${s.map(x=>`<div class=card><b>${nm(x.product_id)}</b> · ${x.status}<br>${esc(x.login)}${x.order_id?`<br><small>Order ${x.order_id}</small>`:''}${x.status==='available'?`<button class=s data-d=${x.id}>Hapus</button>`:''}</div>`).join('')}`);
+ on('form',async f=>{await q(db.from('product_stock').insert(vals(f)));route()},'onsubmit');on('[data-d]',async b=>{if(confirm('Hapus stok ini?')){await q(db.from('product_stock').delete().eq('id',b.dataset.d));route()}})},
+async transaksi(){const o=await q(db.from('orders').select('*,profiles(name,email),order_items(products(name))').order('created_at',{ascending:false}));let page=1;
+ set(`<h1>Transaksi</h1><input id=s placeholder="Cari ID, nama, email, produk"><select id=f>${['Semua','Pending','Berhasil','Dibatalkan','Expired'].map(x=>`<option>${x}</option>`)}</select><div id=r></div>`);
+ const draw=()=>{const l=o.filter(x=>($('#f').value==='Semua'||status(x)===$('#f').value)&&`${x.id} ${x.profiles.name} ${x.profiles.email} ${name(x)}`.toLowerCase().includes($('#s').value.toLowerCase()));
+  $('#r').innerHTML=l.slice(0,page*15).map(x=>`<div class=card><b>${name(x)}</b> · ${status(x)}<br>${esc(x.profiles.name)} (${esc(x.profiles.email)})<br>${rp(x.total)} · ${tgl(x.created_at)}<br><small>${x.id}</small>${x.status==='paid'&&!x.delivered?`<button data-r=${x.id}>Kirim ulang akun (gagal)</button>`:''}</div>`).join('')+(l.length>page*15?'<button class=s id=more>Muat lagi</button>':'');
+  on('[data-r]',async b=>{const ok=await q(db.rpc('retry_delivery',{p_order:b.dataset.r}));toast(ok?'Terkirim':'Stok masih kosong');ok&&route()});on('#more',()=>{page++;draw()})};
+ $('#s').oninput=$('#f').onchange=()=>{page=1;draw()};draw()},
+async setting(){set(`<h1>Pengaturan</h1><form class=card><input name=cs_whatsapp placeholder="WhatsApp CS, contoh 628123..." value="${esc(cfg.cs_whatsapp)}"><label><input type=checkbox name=m style=width:auto ${cfg.maintenance?'checked':''}> Mode maintenance</label><button>Simpan</button></form><button class=s onclick="go('#profil')">Profil / logout</button>`);
+ on('form',async f=>{const v=vals(f);cfg={id:1,cs_whatsapp:v.cs_whatsapp,maintenance:!!v.m};await q(db.from('settings').update(cfg).eq('id',1));toast('Disimpan')},'onsubmit')}};
+
+async function crud(table,title,fields){const rows=await q(db.from(table).select()),stock=table==='products'?await q(db.from('catalog').select('id,stock')):[];
+ const form=(r={})=>{const local=d=>d?new Date(new Date(d)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
+  set(`<h1>${r.id?'Edit':'Tambah'} ${title}</h1><form class=card>${fields.map(([k,l,t='text'])=>`<label>${l}${t==='textarea'?`<textarea name=${k}>${esc(r[k])}</textarea>`:t==='bool'?`<select name=${k}><option value=true>Ya</option><option value=false ${r[k]===false?'selected':''}>Tidak</option></select>`:t==='sel'?`<select name=${k}>${[['session','Sekali per sesi'],['user','Sekali per pengguna'],['always','Selalu']].map(([v,n])=>`<option value=${v} ${r[k]===v?'selected':''}>${n}</option>`)}</select>`:t==='file'?`<input type=file name=${k} accept="image/*">`:`<input type=${t} name=${k} value="${esc(t==='datetime-local'?local(r[k]):r[k])}" ${['name','title','price'].includes(k)?'required':''}>`}</label>`).join('')}<button>Simpan</button></form>`);
+  on('form',async f=>{const v=vals(f);for(const[k,,t]of fields){if(t==='file'){const file=v[k];delete v[k];if(file.size){const path=crypto.randomUUID();await q(db.storage.from('media').upload(path,file));v[k]=db.storage.from('media').getPublicUrl(path).data.publicUrl}}else if(t==='datetime-local')v[k]=v[k]?new Date(v[k]).toISOString():k==='ends_at'?null:new Date().toISOString();else if(t==='number')v[k]=v[k]?+v[k]:null}
+   await q(r.id?db.from(table).update(v).eq('id',r.id):db.from(table).insert(v));toast('Disimpan');route()},'onsubmit')};
+ set(`<h1>${title}</h1><button id=add>Tambah</button>${rows.map((r,i)=>`<div class=card><img src="${esc(r.image_url)}" width=48 alt=""> <b>${esc(r.name||r.title)}</b><br>${r.price?rp(r.price)+' · stok '+(stock.find(x=>x.id===r.id)?.stock??'-')+' · ':''}${r.active?'Aktif':'Nonaktif'}<button class=s data-e=${i}>Edit</button><button class=s data-d=${r.id}>Hapus</button></div>`).join('')}`);
+ on('#add',()=>form());on('[data-e]',b=>form(rows[b.dataset.e]));
+ on('[data-d]',async b=>{if(!confirm('Hapus data ini?'))return;const{error}=await db.from(table).delete().eq('id',b.dataset.d);if(error)throw Error('Sudah punya stok/transaksi. Nonaktifkan saja lewat Edit.');route()})}
+
+async function popup(){if(shown)return;shown=1;const n=(await q(db.from('news').select().eq('active',true).order('starts_at',{ascending:false}))).find(x=>new Date(x.starts_at)<=new Date()&&(!x.ends_at||new Date(x.ends_at)>new Date())&&!(x.frequency==='user'&&localStorage.getItem(me.id+x.id))&&!(x.frequency==='session'&&sessionStorage.getItem(x.id)));
+ if(!n)return;const p=$('#pop');p.innerHTML=`<div class=card><button class=s style="width:44px;float:right" data-x aria-label=Tutup>✕</button>${n.image_url?`<img src="${esc(n.image_url)}" alt="">`:''}<h2>${esc(n.title)}</h2><p>${esc(n.body)}</p>${/^https:\/\//.test(n.cta_url)?`<a href="${esc(n.cta_url)}" target=_blank rel=noopener>${esc(n.cta_label||'Buka')}</a>`:''}<button data-x>Tutup</button></div>`;p.style.display='grid';
+ on('[data-x]',()=>{p.style.display='none';(n.frequency==='user'?localStorage:sessionStorage).setItem(n.frequency==='user'?me.id+n.id:n.id,1)})}
+
+async function route(){clearInterval(timer);if(!me)return;const t=++turn,admin=me.role==='admin';let[page,id]=location.hash.slice(1).split('/');page=recovery?'reset':page||(admin?'admin':'home');
+ const tabs=admin?[['admin','layout-dashboard','Dashboard'],['produk','package','Produk'],['stok','key','Stok'],['transaksi','receipt','Transaksi'],['news','megaphone','News'],['setting','settings','Atur']]:[['home','home','Dashboard'],['apps','grid-2x2','Apps'],['riwayat','history','Riwayat'],['profil','user','Profil']];
+ $('#nav').innerHTML=tabs.map(([h,i,l])=>`<a href="#${h}" class="${h===page?'on':''}"><i data-lucide="${i}"></i><br>${l}</a>`).join('');
+ if(cfg.maintenance&&!admin)return set('<h1>Sedang maintenance</h1><p>Coba lagi nanti.</p>');
+ if(!pages[page]||(!admin&&['admin','produk','stok','transaksi','news','setting'].includes(page)))return set('<h1>404</h1><p>Halaman tidak ditemukan.</p>');
+ set('<div class=sk></div>');try{await pages[page](id);window.lucide&&lucide.createIcons()}catch(e){if(t===turn)set('<div class=card>Gagal memuat. <button onclick="route()">Coba lagi</button></div>')}}
+async function boot(){const{data:{session}}=await db.auth.getSession();if(!session)return auth('masuk');
+ me=await q(db.from('profiles').select().eq('id',session.user.id).single());cfg=await q(db.from('settings').select().single());await route();if(me.role!=='admin')popup()}
+db.auth.onAuthStateChange(e=>{if(e==='PASSWORD_RECOVERY'){recovery=1;setTimeout(route,500)}});
+onhashchange=route;boot();
+</script></body></html>
