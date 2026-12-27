@@ -53,7 +53,27 @@ body{background-attachment:fixed}
 #chat form{display:flex;gap:8px;align-items:flex-end;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#fff}
 #chat textarea{flex:1;margin:0;resize:none;border-radius:24px;padding:12px 16px;max-height:110px;field-sizing:content}
 #chat form button{width:48px;height:48px;flex:none;margin:0;padding:0;border-radius:50%;display:grid;place-items:center}
-</style></head><body><div id="ld"><div class="lg"><div>Y<img src="logo.png" alt="" onerror="this.remove()"></div></div><h2>YEGI APPS STORE</h2><div class="tr"><i id="bar"></i></div><div id="pc">0%</div></div>
+
+/* halaman login */
+#au{position:fixed;inset:0;z-index:5;overflow:auto;background:linear-gradient(170deg,#1e0b3f,#3b1478 55%,#6d28d9);animation:none}
+#au:before,#au:after{content:"";position:fixed;border-radius:50%;background:#ffffff14;pointer-events:none}
+#au:before{width:220px;height:220px;top:-90px;right:-70px}#au:after{width:250px;height:250px;bottom:-120px;left:-90px;background:#c084fc2e}
+#au .box{position:relative;z-index:1;max-width:400px;min-height:100%;margin:auto;padding:28px 18px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+#au .ring{width:108px;height:108px;margin:0 auto 14px;border-radius:50%;border:2px solid #ffffff30;box-shadow:0 0 0 18px #ffffff08;display:grid;place-items:center}
+#au .ring div{width:70px;height:70px;border-radius:20px;border:5px solid #fff;background:#3b1478;overflow:hidden;display:grid;place-items:center;color:#fff;font-size:30px;font-weight:800}
+#au .ring img{width:100%;height:100%;object-fit:cover}
+#au h1{color:#fff;font-size:28px;margin:8px 0 0}#au h1 span{color:#c084fc}
+#au .tag{color:#d8c7f5;font-size:11px;letter-spacing:2px;margin:2px 0 18px}
+#au form{background:#fff;border:2px solid #fcd34d;border-radius:30px;padding:22px 18px;text-align:left;color:#241447}
+#au h2{margin:0;font-size:22px}#au form p{margin:4px 0 14px;color:#64748b}
+#au .in{display:flex;align-items:center;gap:10px;border:1px solid #e8defc;border-radius:16px;padding:4px 12px;margin-bottom:12px}
+#au .in:focus-within{border-color:#6d28d9;box-shadow:0 0 0 3px #7c3aed2e}
+#au .in svg{width:20px;height:20px;flex:none;color:#475569}
+#au .in input{border:0;outline:0;margin:0;background:transparent;color:#241447;min-width:0;flex:1}
+#au .eye{width:auto;margin:0;padding:4px;background:none;box-shadow:none;display:flex}
+#au .go{background:#081a42;color:#facc15;box-shadow:none;border-radius:14px;padding:14px;font-weight:800}
+#au a{display:block;text-align:center;color:#6d28d9;font-weight:600;text-decoration:none;margin-top:12px}
+</style></head><body><div id="ld"><div class="lg"><div>Y</div></div><h2>YEGI APPS STORE</h2><div class="tr"><i id="bar"></i></div><div id="pc">0%</div></div>
 <script>
 (()=>{const t0=performance.now(),run=t=>{const p=Math.max(0,Math.min(1,(t-t0)/2400)),v=Math.round((1-Math.pow(1-p,2))*100);
 document.getElementById('bar').style.width=v+'%';document.getElementById('pc').textContent='Memuat '+v+'%';
@@ -84,7 +104,14 @@ const grid=a=>a.length?`<div class=grid>${a.map(card).join('')}</div>`:'<div cla
 const orders=()=>q(db.from('orders').select('*,order_items(product_id,products(name,image_url))').eq('user_id',me.id).order('created_at',{ascending:false}));
 const name=o=>esc(o.order_items[0]?.products?.name||'Produk');
 
-function auth(mode){$('#nav').innerHTML='';set(`<h1>YEGI APPS STORE</h1><form class=card>${mode==='daftar'?'<input name=name placeholder="Nama" required>':''}<input name=email type=email placeholder=Email required>${mode!=='lupa'?'<input name=password type=password placeholder="Password (min. 8)" minlength=8 required>':''}<button>${{masuk:'Masuk',daftar:'Daftar',lupa:'Kirim link reset'}[mode]}</button></form><button class=s data-m=masuk>Masuk</button><button class=s data-m=daftar>Buat akun</button><button class=s data-m=lupa>Lupa password</button>`);
+// Tempel link logo catbox di antara tanda kutip, contoh: https://files.catbox.moe/abc123.png
+const LOGO='https://files.catbox.moe/rh21mn.jpg';
+if(LOGO){const g=new Image();g.alt='';g.onload=()=>document.querySelector('#ld .lg div').append(g);g.src=LOGO}
+function auth(mode){$('#nav').innerHTML='';
+ const f=(icon,name,type,ph,extra='')=>`<label class=in><i data-lucide="${icon}"></i><input name=${name} type=${type} placeholder="${ph}" required ${extra}>${type==='password'?'<button type=button class=eye aria-label="Lihat password"><i data-lucide="eye-off"></i></button>':''}</label>`;
+ const[title,sub,btn]={masuk:['Masuk ke akun','Gunakan email dan password akunmu.','MASUK SEKARANG'],daftar:['Buat akun baru','Link verifikasi akan dikirim ke emailmu.','DAFTAR SEKARANG'],lupa:['Lupa password','Kami kirim link reset ke emailmu.','KIRIM LINK RESET']}[mode];
+ set(`<div id=au><div class=box><div class=ring><div>${LOGO?`<img src="${esc(LOGO)}" alt="Logo">`:'Y'}</div></div><h1>YEGI APPS <span>STORE</span></h1><p class=tag>PREMIUM APPS &amp; DIGITAL STORE</p><form><h2>${title}</h2><p>${sub}</p>${mode==='daftar'?f('at-sign','name','text','Username','maxlength=15'):''}${f('mail','email','email',mode==='daftar'?'Gmail':'Email')}${mode!=='lupa'?f('lock','password','password','Kata sandi (min. 8)','minlength=8'):''}<button class=go>${btn}</button>${mode==='masuk'?'<a href="#" data-m=lupa>Lupa password?</a><a href="#" data-m=daftar>Belum punya akun? Daftar di sini</a>':'<a href="#" data-m=masuk>Sudah punya akun? Masuk</a>'}</form></div></div>`);
+ document.querySelectorAll('.eye').forEach(e=>e.onclick=()=>{const i=e.previousElementSibling,show=i.type==='password';i.type=show?'text':'password';e.innerHTML=`<i data-lucide="${show?'eye':'eye-off'}"></i>`;lucide.createIcons()});
  on('[data-m]',b=>auth(b.dataset.m));
  on('form',async f=>{const v=vals(f);if(mode==='masuk'){await q(db.auth.signInWithPassword(v));await boot()}
   else if(mode==='daftar'){const d=await q(db.auth.signUp({email:v.email,password:v.password,options:{data:{name:v.name},emailRedirectTo:location.origin}}));d.session?await boot():toast('Cek email untuk konfirmasi')}
