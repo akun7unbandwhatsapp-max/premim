@@ -93,10 +93,10 @@ main>*:nth-child(2){animation-delay:.06s}main>*:nth-child(3){animation-delay:.12
 nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:5px;align-items:center;background:#1e0b4a99;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #ffffff40;border-radius:28px}
 nav a{color:#fff;font-size:10px;padding:5px 0;border-radius:20px}nav a svg{width:18px;height:18px}
 nav a.on{color:#fff;background:#ffffff2e}
-#mus{flex:1;width:auto;margin:0;padding:0;background:none;box-shadow:none;font-size:10px;color:#f0abfc}
-#mus span{display:grid;place-items:center;width:42px;height:42px;margin:0 auto;border-radius:50%;background:linear-gradient(135deg,#d946ef,#a855f7);color:#fff;border:2px solid #fff}
-#mus svg{width:20px;height:20px}#mus.on span{animation:beat 1s ease-in-out infinite}
-@keyframes beat{50%{box-shadow:0 0 0 7px #d946ef44}}
+#mus.on{animation:beat 1s ease-in-out infinite}
+@keyframes beat{50%{box-shadow:0 0 0 7px #d946ef66}}
+nav a.fab,nav a.fab.on{background:none;margin-top:-34px;color:#f0abfc;font-size:11px;padding:0}
+nav a.fab span{width:66px;height:66px;border:4px solid #fff}nav a.fab svg{width:30px;height:30px}
 </style><link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet"></head><body><div id="ld"><div class="lg"><div>Y</div></div><h2>YEGI APPS STORE</h2><div class="tr"><i id="bar"></i></div><div id="pc">0%</div></div>
 <script>
 (()=>{const t0=performance.now(),run=t=>{const p=Math.max(0,Math.min(1,(t-t0)/2400)),v=Math.round((1-Math.pow(1-p,2))*100);
@@ -133,7 +133,7 @@ const name=o=>esc(o.order_items[0]?.products?.name||'Produk');
 const MUSIK='https://i.top4top.io/m_4013aip4m0.mp4';
 const audio=new Audio();audio.loop=true;
 function musik(){const b=$('#mus');if(!b)return;const on=!audio.paused;b.className=on?'on':'';
- b.innerHTML=`<span><svg viewBox="0 0 24 24" fill="currentColor">${on?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M8 4l12 8-12 8z"/>'}</svg></span>${on?'Pause':'Play'}`;
+ b.innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor">${on?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M8 4l12 8-12 8z"/>'}</svg>`;
  b.onclick=()=>{if(!MUSIK)return toast('Link musik belum diisi');if(!audio.paused)return audio.pause();if(!audio.src)audio.src=MUSIK;audio.play().catch(()=>toast('Musik gagal diputar'))}}
 audio.onplay=audio.onpause=musik;
 const LOGO='https://files.catbox.moe/rh21mn.jpg';
@@ -239,10 +239,10 @@ async function popup(){if(shown)return;shown=1;const n=(await q(db.from('news').
  on('[data-x]',()=>{p.style.display='none';(n.frequency==='user'?localStorage:sessionStorage).setItem(n.frequency==='user'?me.id+n.id:n.id,1)})}
 
 async function route(){clearInterval(timer);if(!me)return;const t=++turn,admin=me.role==='admin';let[page,id]=location.hash.slice(1).split('/');page=recovery?'reset':page||(admin?'admin':'home');
- const tabs=admin?[['admin','layout-dashboard','Dashboard'],['produk','package','Produk'],['stok','key','Stok'],['transaksi','receipt','Transaksi'],['news','megaphone','News'],['chat','message-circle','Chat'],['setting','settings','Atur']]:[['home','home','Dashboard'],['apps','grid-2x2','Apps'],['musik'],['riwayat','history','Riwayat'],['profil','user','Profil']];
- $('#nav').innerHTML=tabs.map(([h,i,l])=>h==='musik'?`<button id=mus aria-label="Putar atau jeda musik"></button>`:`<a href="#${h}" class="${h===page?'on':''}"><i data-lucide="${i}"></i><br>${l}</a>`).join('');
+ const tabs=admin?[['admin','layout-dashboard','Dashboard'],['produk','package','Produk'],['stok','key','Stok'],['transaksi','receipt','Transaksi'],['news','megaphone','News'],['chat','message-circle','Chat'],['setting','settings','Atur']]:[['home','home','Dashboard'],['apps','grid-2x2','Apps'],['pilih','send','Chat'],['riwayat','history','Riwayat'],['profil','user','Profil']];
+ $('#nav').innerHTML=tabs.map(([h,i,l])=>`<a href="#${h}" class="${h===page?'on':''}${h==='pilih'?' fab':''}">${h==='pilih'?'<span><i data-lucide="send"></i></span>Chat':`<i data-lucide="${i}"></i><br>${l}`}</a>`).join('');
+ $('#top').innerHTML=`${ava(me.avatar_url,me.name,42)}<div><b>${esc(me.name)}</b><small>${admin?'Admin':'Member'}</small></div><button id=mus aria-label="Putar atau jeda musik"></button><button aria-label=Logout id=keluar><i data-lucide="log-out"></i></button>`;
  musik();
- $('#top').innerHTML=`${ava(me.avatar_url,me.name,42)}<div><b>${esc(me.name)}</b><small>${admin?'Admin':'Member'}</small></div><button aria-label=Chat onclick="go('#${admin?'chat':'pilih'}')"><i data-lucide="headset"></i></button><button aria-label=Logout id=keluar><i data-lucide="log-out"></i></button>`;
  $('#keluar').onclick=async()=>{if(!confirm('Keluar dari akun?'))return;clearInterval(timer);await db.auth.signOut();sessionStorage.clear();me=null;history.replaceState(null,'',location.pathname);auth('masuk')};
  if(cfg.maintenance&&!admin)return set('<h1>Sedang maintenance</h1><p>Coba lagi nanti.</p>');
  if(!pages[page]||(!admin&&['admin','produk','stok','transaksi','news','setting','user'].includes(page)))return set('<h1>404</h1><p>Halaman tidak ditemukan.</p>');
