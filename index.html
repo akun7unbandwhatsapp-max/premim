@@ -41,6 +41,10 @@ main>*{animation:up .45s ease both}
 #pc{color:#e9d5ff;font-weight:600}
 @keyframes fl{50%{transform:translateY(-7px)}}@keyframes gl{from{opacity:.55}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+nav{align-items:flex-end}nav a{flex:1}
+nav a.fab{margin-top:-34px;color:#9333ea;font-weight:800}
+nav a.fab span{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 2px;border-radius:50%;background:linear-gradient(135deg,#d946ef,#a855f7);color:#fff;border:5px solid #fff;box-shadow:0 6px 20px #c026d388;transition:transform .2s}
+nav a.fab svg{width:28px;height:28px}nav a.fab:active span{transform:scale(.92)}nav a.fab.on span{box-shadow:0 0 0 3px #e879f9,0 6px 22px #c026d3}
 </style></head><body><div id="ld"><div class="lg"><div>Y<img src="logo.png" alt="" onerror="this.remove()"></div></div><h2>YEGI APPS STORE</h2><div class="tr"><i id="bar"></i></div><div id="pc">0%</div></div>
 <script>
 (()=>{const t0=performance.now(),run=t=>{const p=Math.max(0,Math.min(1,(t-t0)/2400)),v=Math.round((1-Math.pow(1-p,2))*100);
@@ -126,6 +130,15 @@ async transaksi(){const o=await q(db.from('orders').select('*,profiles(name,emai
   $('#r').innerHTML=l.slice(0,page*15).map(x=>`<div class=card><b>${name(x)}</b> · ${status(x)}<br>${esc(x.profiles.name)} (${esc(x.profiles.email)})<br>${rp(x.total)} · ${tgl(x.created_at)}<br><small>${x.id}</small>${x.status==='paid'&&!x.delivered?`<button data-r=${x.id}>Kirim ulang akun (gagal)</button>`:''}</div>`).join('')+(l.length>page*15?'<button class=s id=more>Muat lagi</button>':'');
   on('[data-r]',async b=>{const ok=await q(db.rpc('retry_delivery',{p_order:b.dataset.r}));toast(ok?'Terkirim':'Stok masih kosong');ok&&route()});on('#more',()=>{page++;draw()})};
  $('#s').oninput=$('#f').onchange=()=>{page=1;draw()};draw()},
+async chat(id){const admin=me.role==='admin';
+ if(admin&&!id){const m=await q(db.from('messages').select('*,profiles(name,email)').order('id',{ascending:false}).limit(500)),seen=new Set(),l=m.filter(x=>!seen.has(x.user_id)&&seen.add(x.user_id));
+  return set(`<h1>Chat Pembeli</h1>${l.map(x=>`<div class=card onclick="go('#chat/${x.user_id}')"><b>${esc(x.profiles.name||x.profiles.email)}</b> ${x.from_admin?'':'· <b style="color:var(--b)">Belum dibalas</b>'}<br>${esc(x.body.slice(0,80))}<br><small>${tgl(x.created_at)}</small></div>`).join('')||'<div class=card>Belum ada chat.</div>'}<button class=s onclick="route()">Muat ulang</button>`)}
+ const uid=admin?id:me.id;
+ set(`<h1>${admin?'Balas Chat':'Chat Customer Service'}</h1><div id=msgs></div><form><textarea name=body placeholder="Tulis pesan..." maxlength=1000 required></textarea><button>Kirim</button></form>`);
+ let last;const load=async()=>{const m=(await q(db.from('messages').select().eq('user_id',uid).order('id',{ascending:false}).limit(100))).reverse(),box=$('#msgs'),k=m.at(-1)?.id||0;if(!box||k===last)return;last=k;
+  box.innerHTML=m.map(x=>`<div class=card style="white-space:pre-wrap;width:fit-content;max-width:85%;${x.from_admin===admin?'margin-left:auto;background:#ede4ff':''}">${esc(x.body)}<br><small>${x.from_admin?'Admin':'Pembeli'} · ${tgl(x.created_at)}</small></div>`).join('')||'<div class=card>Halo, ada yang bisa dibantu?</div>';scrollTo(0,document.body.scrollHeight)};
+ on('form',async f=>{const body=vals(f).body.trim();if(!body)return;await q(db.from('messages').insert({user_id:uid,from_admin:admin,body}));f.reset();await load()},'onsubmit');
+ await load();if(location.hash.startsWith('#chat'))timer=setInterval(load,5000)},
 async setting(){set(`<h1>Pengaturan</h1><form class=card><input name=cs_whatsapp placeholder="WhatsApp CS, contoh 628123..." value="${esc(cfg.cs_whatsapp)}"><label><input type=checkbox name=m style=width:auto ${cfg.maintenance?'checked':''}> Mode maintenance</label><button>Simpan</button></form><button class=s onclick="go('#profil')">Profil / logout</button>`);
  on('form',async f=>{const v=vals(f);cfg={id:1,cs_whatsapp:v.cs_whatsapp,maintenance:!!v.m};await q(db.from('settings').update(cfg).eq('id',1));toast('Disimpan')},'onsubmit')}};
 
@@ -143,8 +156,8 @@ async function popup(){if(shown)return;shown=1;const n=(await q(db.from('news').
  on('[data-x]',()=>{p.style.display='none';(n.frequency==='user'?localStorage:sessionStorage).setItem(n.frequency==='user'?me.id+n.id:n.id,1)})}
 
 async function route(){clearInterval(timer);if(!me)return;const t=++turn,admin=me.role==='admin';let[page,id]=location.hash.slice(1).split('/');page=recovery?'reset':page||(admin?'admin':'home');
- const tabs=admin?[['admin','layout-dashboard','Dashboard'],['produk','package','Produk'],['stok','key','Stok'],['transaksi','receipt','Transaksi'],['news','megaphone','News'],['setting','settings','Atur']]:[['home','home','Dashboard'],['apps','grid-2x2','Apps'],['riwayat','history','Riwayat'],['profil','user','Profil']];
- $('#nav').innerHTML=tabs.map(([h,i,l])=>`<a href="#${h}" class="${h===page?'on':''}"><i data-lucide="${i}"></i><br>${l}</a>`).join('');
+ const tabs=admin?[['admin','layout-dashboard','Dashboard'],['produk','package','Produk'],['stok','key','Stok'],['transaksi','receipt','Transaksi'],['news','megaphone','News'],['chat','message-circle','Chat'],['setting','settings','Atur']]:[['home','home','Dashboard'],['apps','grid-2x2','Apps'],['chat','message-circle','Chat'],['riwayat','history','Riwayat'],['profil','user','Profil']];
+ $('#nav').innerHTML=tabs.map(([h,i,l])=>`<a href="#${h}" class="${h===page?'on':''}${!admin&&h==='chat'?' fab':''}">${!admin&&h==='chat'?'<span><i data-lucide="send"></i></span>CS':`<i data-lucide="${i}"></i><br>${l}`}</a>`).join('');
  if(cfg.maintenance&&!admin)return set('<h1>Sedang maintenance</h1><p>Coba lagi nanti.</p>');
  if(!pages[page]||(!admin&&['admin','produk','stok','transaksi','news','setting'].includes(page)))return set('<h1>404</h1><p>Halaman tidak ditemukan.</p>');
  set('<div class=sk></div>');try{await pages[page](id);window.lucide&&lucide.createIcons()}catch(e){if(t===turn)set('<div class=card>Gagal memuat. <button onclick="route()">Coba lagi</button></div>')}}
